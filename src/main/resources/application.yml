@@ -1,0 +1,21 @@
+spring:
+  application:
+    name: media-portal
+
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:media_portal}
+    username: ${DB_USERNAME:media_portal}
+    password: ${DB_PASSWORD:media_portal}
+
+  jpa:
+    # Schema is managed by Flyway only; Hibernate just checks that entities match it.
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+server:
+  port: ${SERVER_PORT:8080}
