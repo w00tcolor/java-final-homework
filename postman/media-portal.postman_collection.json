@@ -1,0 +1,1468 @@
+{
+  "info": {
+    "name": "Media Portal CMS API",
+    "description": "Запросы ко всем эндпоинтам Media Portal CMS: статьи, видео, подкасты и эпизоды.\n\nПеред запуском поднимите приложение: `docker compose up -d --build`.\nАдрес приложения задаётся переменной коллекции `baseUrl` (по умолчанию http://localhost:8080).\n\nЗапросы идут в порядке демонстрационного сценария: создание, чтение, обновление, ошибки, удаление. Идентификаторы созданных объектов сохраняются в переменные коллекции (`articleId`, `videoId`, `podcastId`, `episodeId`), поэтому коллекцию удобно запускать целиком через Collection Runner. В каждом запросе есть тесты, проверяющие HTTP-статус и тело ответа.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Статьи",
+      "description": "CRUD статей: /api/articles",
+      "item": [
+        {
+          "name": "Создать статью",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 201 Created\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Заголовок Location указывает на созданный объект\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Location\")).to.match(/\\/api\\/articles\\/\\d+$/);",
+                  "});",
+                  "pm.collectionVariables.set(\"articleId\", pm.response.json().id);",
+                  "pm.test(\"Поле publishedAt = 2026-12-01T10:00:00Z\", () => {",
+                  "    pm.expect(pm.response.json().publishedAt).to.eql(\"2026-12-01T10:00:00Z\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/articles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "articles"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"What is new in Spring Boot 4\",\n  \"content\": \"A short overview of the most important changes in the release.\",\n  \"author\": \"Jane Doe\",\n  \"publishedAt\": \"2026-12-01T10:00:00Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Создать статью без даты публикации",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 201 Created\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Дата публикации заполнена автоматически\", () => pm.expect(pm.response.json().publishedAt).to.be.a(\"string\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/articles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "articles"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Breaking news\",\n  \"content\": \"Published right now.\",\n  \"author\": \"John Smith\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Дата публикации необязательна: по умолчанию статья публикуется текущим временем."
+          }
+        },
+        {
+          "name": "Список статей",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Ответ — массив\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/articles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "articles"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Получить статью",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Поле title = What is new in Spring Boot 4\", () => {",
+                  "    pm.expect(pm.response.json().title).to.eql(\"What is new in Spring Boot 4\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/articles/{{articleId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "articles",
+                "{{articleId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Обновить статью",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Поле title = What is new in Spring Boot 4 (updated)\", () => {",
+                  "    pm.expect(pm.response.json().title).to.eql(\"What is new in Spring Boot 4 (updated)\");",
+                  "});",
+                  "pm.test(\"Поле publishedAt = 2026-12-01T10:00:00Z\", () => {",
+                  "    pm.expect(pm.response.json().publishedAt).to.eql(\"2026-12-01T10:00:00Z\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/articles/{{articleId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "articles",
+                "{{articleId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"What is new in Spring Boot 4 (updated)\",\n  \"content\": \"An updated overview of the release.\",\n  \"author\": \"Jane Doe\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Заменяет поля статьи. Без publishedAt сохраняется прежняя дата публикации."
+          }
+        },
+        {
+          "name": "Ошибка валидации при создании статьи",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 400 Bad Request\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Ошибка в едином формате ErrorResponse\", () => {",
+                  "    const error = pm.response.json();",
+                  "    pm.expect(error).to.include.all.keys(\"timestamp\", \"status\", \"error\", \"message\", \"path\", \"fieldErrors\");",
+                  "    pm.expect(error.status).to.eql(400);",
+                  "});",
+                  "pm.test(\"В fieldErrors перечислены ошибочные поля\", () => {",
+                  "    const fields = pm.response.json().fieldErrors.map(e => e.field);",
+                  "    pm.expect(fields).to.include.members([\"title\",\"content\"]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/articles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "articles"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"\",\n  \"author\": \"Jane Doe\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Некорректный JSON",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 400 Bad Request\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Ошибка в едином формате ErrorResponse\", () => {",
+                  "    const error = pm.response.json();",
+                  "    pm.expect(error).to.include.all.keys(\"timestamp\", \"status\", \"error\", \"message\", \"path\", \"fieldErrors\");",
+                  "    pm.expect(error.status).to.eql(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/articles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "articles"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\": \"Unclosed",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Статья не найдена",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 404 Not Found\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Ошибка в едином формате ErrorResponse\", () => {",
+                  "    const error = pm.response.json();",
+                  "    pm.expect(error).to.include.all.keys(\"timestamp\", \"status\", \"error\", \"message\", \"path\", \"fieldErrors\");",
+                  "    pm.expect(error.status).to.eql(404);",
+                  "});",
+                  "pm.test(\"Поле message = Article with id 999999 not found\", () => {",
+                  "    pm.expect(pm.response.json().message).to.eql(\"Article with id 999999 not found\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/articles/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "articles",
+                "999999"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Удалить статью",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 204 No Content\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/articles/{{articleId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "articles",
+                "{{articleId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Получить удалённую статью",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 404 Not Found\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Ошибка в едином формате ErrorResponse\", () => {",
+                  "    const error = pm.response.json();",
+                  "    pm.expect(error).to.include.all.keys(\"timestamp\", \"status\", \"error\", \"message\", \"path\", \"fieldErrors\");",
+                  "    pm.expect(error.status).to.eql(404);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/articles/{{articleId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "articles",
+                "{{articleId}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Видео",
+      "description": "CRUD видео: /api/videos",
+      "item": [
+        {
+          "name": "Создать видео",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 201 Created\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Заголовок Location указывает на созданный объект\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Location\")).to.match(/\\/api\\/videos\\/\\d+$/);",
+                  "});",
+                  "pm.collectionVariables.set(\"videoId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/videos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "videos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Spring Boot in 10 minutes\",\n  \"url\": \"https://cdn.example.com/videos/spring-boot.mp4\",\n  \"durationSeconds\": 600\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Список видео",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Ответ — массив\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/videos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "videos"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Получить видео",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Поле durationSeconds = 600\", () => {",
+                  "    pm.expect(pm.response.json().durationSeconds).to.eql(600);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/videos/{{videoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "videos",
+                "{{videoId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Обновить видео",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Поле durationSeconds = 900\", () => {",
+                  "    pm.expect(pm.response.json().durationSeconds).to.eql(900);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/videos/{{videoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "videos",
+                "{{videoId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Spring Boot in 15 minutes\",\n  \"url\": \"https://cdn.example.com/videos/spring-boot-v2.mp4\",\n  \"durationSeconds\": 900\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Ошибка валидации при создании видео",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 400 Bad Request\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Ошибка в едином формате ErrorResponse\", () => {",
+                  "    const error = pm.response.json();",
+                  "    pm.expect(error).to.include.all.keys(\"timestamp\", \"status\", \"error\", \"message\", \"path\", \"fieldErrors\");",
+                  "    pm.expect(error.status).to.eql(400);",
+                  "});",
+                  "pm.test(\"В fieldErrors перечислены ошибочные поля\", () => {",
+                  "    const fields = pm.response.json().fieldErrors.map(e => e.field);",
+                  "    pm.expect(fields).to.include.members([\"url\",\"durationSeconds\"]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/videos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "videos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Broken video\",\n  \"url\": \"not a url\",\n  \"durationSeconds\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Видео не найдено",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 404 Not Found\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Ошибка в едином формате ErrorResponse\", () => {",
+                  "    const error = pm.response.json();",
+                  "    pm.expect(error).to.include.all.keys(\"timestamp\", \"status\", \"error\", \"message\", \"path\", \"fieldErrors\");",
+                  "    pm.expect(error.status).to.eql(404);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/videos/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "videos",
+                "999999"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Удалить видео",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 204 No Content\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/videos/{{videoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "videos",
+                "{{videoId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Получить удалённое видео",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 404 Not Found\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Ошибка в едином формате ErrorResponse\", () => {",
+                  "    const error = pm.response.json();",
+                  "    pm.expect(error).to.include.all.keys(\"timestamp\", \"status\", \"error\", \"message\", \"path\", \"fieldErrors\");",
+                  "    pm.expect(error.status).to.eql(404);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/videos/{{videoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "videos",
+                "{{videoId}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Подкасты",
+      "description": "CRUD подкастов: /api/podcasts, включая вложенную папку с эпизодами",
+      "item": [
+        {
+          "name": "Создать подкаст с эпизодами",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 201 Created\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Заголовок Location указывает на созданный объект\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Location\")).to.match(/\\/api\\/podcasts\\/\\d+$/);",
+                  "});",
+                  "pm.collectionVariables.set(\"podcastId\", pm.response.json().id);",
+                  "pm.test(\"Эпизоды сохранены и отсортированы по номеру\", () => {",
+                  "    pm.expect(pm.response.json().episodes.map(e => e.number)).to.eql([1, 2]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/podcasts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "podcasts"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Backend Talks\",\n  \"episodes\": [\n    {\n      \"number\": 2,\n      \"title\": \"Databases and migrations\",\n      \"audioUrl\": \"https://cdn.example.com/audio/episode-2.mp3\",\n      \"durationSeconds\": 2400\n    },\n    {\n      \"number\": 1,\n      \"title\": \"Pilot\",\n      \"audioUrl\": \"https://cdn.example.com/audio/episode-1.mp3\",\n      \"durationSeconds\": 1800\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Список подкастов",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Ответ — массив\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/podcasts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "podcasts"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Получить подкаст",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Поле title = Backend Talks\", () => {",
+                  "    pm.expect(pm.response.json().title).to.eql(\"Backend Talks\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/podcasts/{{podcastId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "podcasts",
+                "{{podcastId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Обновить подкаст",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Поле title = Backend Talks: Season 1\", () => {",
+                  "    pm.expect(pm.response.json().title).to.eql(\"Backend Talks: Season 1\");",
+                  "});",
+                  "pm.test(\"Эпизоды сохранились\", () => pm.expect(pm.response.json().episodes).to.have.lengthOf(2));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/podcasts/{{podcastId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "podcasts",
+                "{{podcastId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Backend Talks: Season 1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Изменяет только заголовок; эпизоды не затрагиваются."
+          }
+        },
+        {
+          "name": "Повторяющиеся номера эпизодов при создании",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 400 Bad Request\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Ошибка в едином формате ErrorResponse\", () => {",
+                  "    const error = pm.response.json();",
+                  "    pm.expect(error).to.include.all.keys(\"timestamp\", \"status\", \"error\", \"message\", \"path\", \"fieldErrors\");",
+                  "    pm.expect(error.status).to.eql(400);",
+                  "});",
+                  "pm.test(\"В fieldErrors перечислены ошибочные поля\", () => {",
+                  "    const fields = pm.response.json().fieldErrors.map(e => e.field);",
+                  "    pm.expect(fields).to.include.members([\"episodes\"]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/podcasts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "podcasts"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Broken podcast\",\n  \"episodes\": [\n    {\n      \"number\": 1,\n      \"title\": \"First\",\n      \"audioUrl\": \"https://cdn.example.com/audio/first.mp3\",\n      \"durationSeconds\": 60\n    },\n    {\n      \"number\": 1,\n      \"title\": \"Copy\",\n      \"audioUrl\": \"https://cdn.example.com/audio/copy.mp3\",\n      \"durationSeconds\": 60\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Подкаст не найден",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 404 Not Found\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Ошибка в едином формате ErrorResponse\", () => {",
+                  "    const error = pm.response.json();",
+                  "    pm.expect(error).to.include.all.keys(\"timestamp\", \"status\", \"error\", \"message\", \"path\", \"fieldErrors\");",
+                  "    pm.expect(error.status).to.eql(404);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/podcasts/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "podcasts",
+                "999999"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Эпизоды",
+          "description": "Эпизоды подкаста: /api/podcasts/{podcastId}/episodes",
+          "item": [
+            {
+              "name": "Список эпизодов подкаста",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Статус 200 OK\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Эпизоды отсортированы по номеру\", () => {",
+                      "    pm.expect(pm.response.json().map(e => e.number)).to.eql([1, 2]);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/podcasts/{{podcastId}}/episodes",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "podcasts",
+                    "{{podcastId}}",
+                    "episodes"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Добавить эпизод",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Статус 201 Created\", () => pm.response.to.have.status(201));",
+                      "pm.test(\"Заголовок Location указывает на созданный объект\", () => {",
+                      "    pm.expect(pm.response.headers.get(\"Location\")).to.match(/\\/episodes\\/\\d+$/);",
+                      "});",
+                      "pm.collectionVariables.set(\"episodeId\", pm.response.json().id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/podcasts/{{podcastId}}/episodes",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "podcasts",
+                    "{{podcastId}}",
+                    "episodes"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"number\": 3,\n  \"title\": \"Testing with Testcontainers\",\n  \"audioUrl\": \"https://cdn.example.com/audio/episode-3.mp3\",\n  \"durationSeconds\": 2700\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Добавить эпизод с занятым номером",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Статус 409 Conflict\", () => pm.response.to.have.status(409));",
+                      "pm.test(\"Ошибка в едином формате ErrorResponse\", () => {",
+                      "    const error = pm.response.json();",
+                      "    pm.expect(error).to.include.all.keys(\"timestamp\", \"status\", \"error\", \"message\", \"path\", \"fieldErrors\");",
+                      "    pm.expect(error.status).to.eql(409);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/podcasts/{{podcastId}}/episodes",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "podcasts",
+                    "{{podcastId}}",
+                    "episodes"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"number\": 1,\n  \"title\": \"Duplicate\",\n  \"audioUrl\": \"https://cdn.example.com/audio/duplicate.mp3\",\n  \"durationSeconds\": 60\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Номер 1 уже занят — ожидается 409 Conflict."
+              }
+            },
+            {
+              "name": "Ошибка валидации при добавлении эпизода",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Статус 400 Bad Request\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Ошибка в едином формате ErrorResponse\", () => {",
+                      "    const error = pm.response.json();",
+                      "    pm.expect(error).to.include.all.keys(\"timestamp\", \"status\", \"error\", \"message\", \"path\", \"fieldErrors\");",
+                      "    pm.expect(error.status).to.eql(400);",
+                      "});",
+                      "pm.test(\"В fieldErrors перечислены ошибочные поля\", () => {",
+                      "    const fields = pm.response.json().fieldErrors.map(e => e.field);",
+                      "    pm.expect(fields).to.include.members([\"number\",\"title\",\"audioUrl\"]);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/podcasts/{{podcastId}}/episodes",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "podcasts",
+                    "{{podcastId}}",
+                    "episodes"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"number\": 0,\n  \"title\": \"\",\n  \"audioUrl\": \"not a url\",\n  \"durationSeconds\": 60\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Получить эпизод",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Статус 200 OK\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Поле number = 3\", () => {",
+                      "    pm.expect(pm.response.json().number).to.eql(3);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/podcasts/{{podcastId}}/episodes/{{episodeId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "podcasts",
+                    "{{podcastId}}",
+                    "episodes",
+                    "{{episodeId}}"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Обновить эпизод",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Статус 200 OK\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Поле number = 4\", () => {",
+                      "    pm.expect(pm.response.json().number).to.eql(4);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/podcasts/{{podcastId}}/episodes/{{episodeId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "podcasts",
+                    "{{podcastId}}",
+                    "episodes",
+                    "{{episodeId}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"number\": 4,\n  \"title\": \"Testing with Testcontainers (extended)\",\n  \"audioUrl\": \"https://cdn.example.com/audio/episode-4.mp3\",\n  \"durationSeconds\": 3000\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Эпизод в несуществующем подкасте",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Статус 404 Not Found\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"Ошибка в едином формате ErrorResponse\", () => {",
+                      "    const error = pm.response.json();",
+                      "    pm.expect(error).to.include.all.keys(\"timestamp\", \"status\", \"error\", \"message\", \"path\", \"fieldErrors\");",
+                      "    pm.expect(error.status).to.eql(404);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/podcasts/999999/episodes",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "podcasts",
+                    "999999",
+                    "episodes"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Удалить эпизод",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Статус 204 No Content\", () => pm.response.to.have.status(204));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/podcasts/{{podcastId}}/episodes/{{episodeId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "podcasts",
+                    "{{podcastId}}",
+                    "episodes",
+                    "{{episodeId}}"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Получить удалённый эпизод",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Статус 404 Not Found\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"Ошибка в едином формате ErrorResponse\", () => {",
+                      "    const error = pm.response.json();",
+                      "    pm.expect(error).to.include.all.keys(\"timestamp\", \"status\", \"error\", \"message\", \"path\", \"fieldErrors\");",
+                      "    pm.expect(error.status).to.eql(404);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/podcasts/{{podcastId}}/episodes/{{episodeId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "podcasts",
+                    "{{podcastId}}",
+                    "episodes",
+                    "{{episodeId}}"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Удалить подкаст",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 204 No Content\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/podcasts/{{podcastId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "podcasts",
+                "{{podcastId}}"
+              ]
+            },
+            "description": "Удаляет подкаст вместе со всеми эпизодами."
+          }
+        },
+        {
+          "name": "Получить удалённый подкаст",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 404 Not Found\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Ошибка в едином формате ErrorResponse\", () => {",
+                  "    const error = pm.response.json();",
+                  "    pm.expect(error).to.include.all.keys(\"timestamp\", \"status\", \"error\", \"message\", \"path\", \"fieldErrors\");",
+                  "    pm.expect(error.status).to.eql(404);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/podcasts/{{podcastId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "podcasts",
+                "{{podcastId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Эпизоды удалённого подкаста",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 404 Not Found\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Ошибка в едином формате ErrorResponse\", () => {",
+                  "    const error = pm.response.json();",
+                  "    pm.expect(error).to.include.all.keys(\"timestamp\", \"status\", \"error\", \"message\", \"path\", \"fieldErrors\");",
+                  "    pm.expect(error.status).to.eql(404);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/podcasts/{{podcastId}}/episodes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "podcasts",
+                "{{podcastId}}",
+                "episodes"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "articleId",
+      "value": ""
+    },
+    {
+      "key": "videoId",
+      "value": ""
+    },
+    {
+      "key": "podcastId",
+      "value": ""
+    },
+    {
+      "key": "episodeId",
+      "value": ""
+    }
+  ]
+}
